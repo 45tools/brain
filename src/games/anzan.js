@@ -60,7 +60,7 @@ BRAIN.def("anzan",`
 .azmain .q{display:block;font:700 18px "M PLUS Rounded 1c",sans-serif;color:var(--muted);margin-bottom:6px;letter-spacing:0}
 .azmain .cur{color:var(--accent)}
 .azdots{display:flex;gap:18px}.azdots i{width:22px;height:22px;border-radius:50%;background:#3A4160}.azdots i.on{background:var(--accent)}
-.azsoro{height:88%;display:block}
+.azsoro{height:clamp(130px,calc(100dvh - 400px),320px);display:block}
 html.azlock,html.azlock body{overflow:hidden;height:100%;overscroll-behavior:none}
 html.azlock .wrap{padding-bottom:0}
 .azprog .lf{color:var(--danger);letter-spacing:1px}.azprog .lf s{color:var(--line);text-decoration:none}

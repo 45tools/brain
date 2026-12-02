@@ -1,0 +1,6 @@
+file '00_title.mp4'
+file '01_kyu20.mp4'
+file '02_kyu10.mp4'
+file '03_judge.mp4'
+file '04_dan10.mp4'
+file '05_end.mp4'
