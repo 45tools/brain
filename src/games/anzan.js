@@ -60,6 +60,7 @@ BRAIN.def("anzan",`
 .azmain .q{display:block;font:700 18px "M PLUS Rounded 1c",sans-serif;color:var(--muted);margin-bottom:6px;letter-spacing:0}
 .azmain .cur{color:var(--accent)}
 .azdots{display:flex;gap:18px}.azdots i{width:22px;height:22px;border-radius:50%;background:#3A4160}.azdots i.on{background:var(--accent)}
+.azsoro{height:88%;display:block}
 html.azlock,html.azlock body{overflow:hidden;height:100%;overscroll-behavior:none}
 html.azlock .wrap{padding-bottom:0}
 .azprog .lf{color:var(--danger);letter-spacing:1px}.azprog .lf s{color:var(--line);text-decoration:none}
@@ -69,11 +70,11 @@ html.azlock .wrap{padding-bottom:0}
 /* =========================================================
    瞬間暗算：次々に出る数を頭の中でたして、合計を答える
    級は、フラッシュ暗算の検定でよく使われる基準（けた・口数・秒数）を参考にした目安
-   k: s9/s4＝1けたのたし算だけ・合計9まで（s4は1回4まで）。2026-12-02 そろばん玉の絵をやめて数字に（本人） / nc1＝1けた・ひき算まじり・繰り上がりなし
+   k: img＝そろばんの玉の絵（たし算だけ・合計9まで） / nc1＝1けた・ひき算まじり・繰り上がりなし
       ten＝10・20…90のひき算まじり / nc2＝2けた・各位とも繰り上がりなし / n＝ふつうのたし算
    ========================================================= */
 const LV=[ // [名前, けた, 口数, 秒, 種類]  0＝20級 … 19＝1級, 20＝初段, 21＝2段 … 39＝20段
- ["k20",1,3,5,"s4"],["k19",1,3,5,"s9"],["k18",1,5,7,"s9"],["k17",1,8,10,"nc1"],["k16",1,10,12,"nc1"],["k15",1,12,15,"nc1"],["k14",1,15,15,"nc1"],["k13",1,20,15,"nc1"],
+ ["k20",1,3,5,"img4"],["k19",1,3,5,"img"],["k18",1,5,7,"img"],["k17",1,8,10,"nc1"],["k16",1,10,12,"nc1"],["k15",1,12,15,"nc1"],["k14",1,15,15,"nc1"],["k13",1,20,15,"nc1"],
  ["k12",2,10,10,"ten"],["k11",2,15,15,"nc2"],["k10",2,2,4,"n"],["k9",2,3,6,"n"],["k8",2,4,7,"n"],["k7",2,5,8,"n"],["k6",2,6,9,"n"],["k5",2,7,10,"n"],["k4",2,8,11,"n"],["k3",2,10,12,"n"],["k2",2,12,12,"n"],["k1",2,15,13,"n"],
  ["d1",2,15,10,"n"],["d2",3,4,4,"n"],["d3",3,6,5,"n"],["d4",3,8,6,"n"],["d5",3,10,7,"n"],["d6",3,12,8,"n"],["d7",3,15,8,"n"],["d8",3,15,6,"n"],["d9",3,15,4.5,"n"],["d10",3,15,3,"n"],
  ["d11",3,15,2.8,"n"],["d12",3,15,2.6,"n"],["d13",3,15,2.4,"n"],["d14",3,15,2.2,"n"],["d15",3,15,2,"n"],["d16",3,15,1.9,"n"],["d17",3,15,1.8,"n"],["d18",3,15,1.7,"n"],["d19",3,15,1.6,"n"],["d20",3,15,1.5,"n"]
@@ -113,7 +114,7 @@ const AZ={
     const r=this.rec(), L=LV[this.s.lv];
     $("#azLvName").textContent=this.lvName(this.s.lv)+(r.pass>=this.s.lv?" ✓":"");
     $("#azLvSpec").textContent=this.spec(L);
-    $("#azLvNote").innerHTML=(L.k==="nc1"||L.k==="ten"||L.k==="nc2")?t("azNcN"):"";
+    $("#azLvNote").innerHTML=L.k.startsWith("img")?t("azImgN"):(L.k==="nc1"||L.k==="ten"||L.k==="nc2")?t("azNcN"):"";
     $("#azLvDn").disabled=this.s.lv<=0; $("#azLvUp").disabled=this.s.lv>=TOP;
     $("#azFc").textContent=t("azCntN",{n:this.s.fc}); $("#azFs").textContent=t("azSecN",{s:this.s.fs});
     $("#azAnNote").innerHTML=this.s.an==="vo"?t("azAnsVoN"):"";
@@ -156,7 +157,7 @@ const AZ={
     const pick=(a,b)=>a+rnd(b-a+1);
     for(let i=0;i<c;i++){ let x=0;
       for(let tr=0;tr<12;tr++){
-        if(k==="s9"||k==="s4"){ const left=9-s-Math.ceil((c-1-i)*1.5); const hi=Math.min(k==="s4"?4:9,left); x=pick(1,Math.max(1,hi)); }
+        if(k==="img"||k==="img4"){ const left=9-s-Math.ceil((c-1-i)*1.5); const hi=Math.min(k==="img4"?4:9,left); x=pick(1,Math.max(1,hi)); }
         else if(k==="nc1"||k==="ten"){ const m=k==="ten"?10:1, v=s/m, canP=v<9, canM=v>0&&i>0; const plus=canP&&(!canM||Math.random()<.55);
           x=(plus?pick(1,9-v):-pick(1,v))*m; }
         else if(k==="nc2"){ const T=Math.floor(s/10),O=s%10, canP=T<9, canM=T>0&&i>0; const plus=canP&&(!canM||Math.random()<.55);
@@ -177,7 +178,13 @@ const AZ={
     $("#azProg").innerHTML=st.md==="test"?`${mk(st.marks)}<span style="margin-left:6px">${Math.min(st.q+1,st.n)}/${st.n}</span>`:
       st.md==="judge"?`<span class="lf">${"♥".repeat(st.life)}<s>${"♥".repeat(5-st.life)}</s></span>`:(st.cnt?t("azFreeProg",{c:st.ok,n:st.cnt}):""); },
   box(cls,html,mcls){ $("#azBox").className="azbox "+(cls||""); const m=$("#azMain"); m.className="azmain "+(mcls||""); m.innerHTML=html; },
-  numHTML(x,L){ return x<0?`<span class="neg">−</span>${-x}`:String(x); },
+  numHTML(x,L){ if(L.k.startsWith("img")) return this.soro(x); return x<0?`<span class="neg">−</span>${-x}`:String(x); },
+  soro(d){ // そろばん1けた分（上の玉＝5、下の玉＝1）
+    const bead=(cy,on)=>`<path d="M8 ${cy} L22 ${cy-8} H38 L52 ${cy} L38 ${cy+8} H22Z" fill="${on?"#F2A541":"#8A6A4A"}" stroke="#2A1C10" stroke-width="1.2"/>`;
+    let s=`<svg class="azsoro" viewBox="0 0 60 122"><rect x="1.5" y="1.5" width="57" height="119" rx="5" fill="#3A2A1A"/><rect x="5" y="5" width="50" height="112" rx="2" fill="#F3E6CF"/><path d="M30 5v112" stroke="#7A5A3A" stroke-width="3"/><rect x="5" y="38" width="50" height="5" fill="#3A2A1A"/>`;
+    s+=bead(d>=5?29:14,d>=5); const e=d%5;
+    for(let k=0;k<4;k++) s+=k<e?bead(52+k*17,true):bead(110-(3-k)*17,false);
+    return s+"</svg>"; },
   // フラッシュ：よーい（ピッ・ピッ・ピー）→ 数を順に表示
   play(replay){ const st=this.st; cancelAnimationFrame(this.raf); st.phase="flash"; this.head(); this.dock(); $("#azMsg").innerHTML="";
     const L=st.L, I=L.s*1000/L.c, on=I*.72, t0=now()+1500, my=st; let last=-9, beeps=0;
