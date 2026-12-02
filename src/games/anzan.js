@@ -48,7 +48,7 @@ BRAIN.def("anzan",`
 .azprog{font-size:14px;color:var(--muted);text-align:right;white-space:nowrap}
 .azprog i{font-style:normal;display:inline-block;width:12px;text-align:center;font-weight:800}
 .azprog i.o{color:var(--ok)}.azprog i.x{color:var(--danger)}
-.azbox{margin:6px 10px 0;height:min(44vh,360px);border-radius:28px;background:var(--panel);box-shadow:0 2px 0 var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none}
+.azbox{margin:6px 10px 0;height:clamp(150px,calc(100dvh - 370px),360px);border-radius:28px;background:var(--panel);box-shadow:0 2px 0 var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none}
 @supports (height:100dvh){.azbox{height:min(44dvh,360px)}}
 .azbox.dark{background:#10131F;color:#F2F4FA}
 .azbox.okf{background:color-mix(in srgb,var(--ok) 16%,var(--panel))}
@@ -60,7 +60,10 @@ BRAIN.def("anzan",`
 .azmain .q{display:block;font:700 18px "M PLUS Rounded 1c",sans-serif;color:var(--muted);margin-bottom:6px;letter-spacing:0}
 .azmain .cur{color:var(--accent)}
 .azdots{display:flex;gap:18px}.azdots i{width:22px;height:22px;border-radius:50%;background:#3A4160}.azdots i.on{background:var(--accent)}
-.azsoro{height:min(36vh,300px);display:block}
+.azsoro{height:88%;display:block}
+html.azlock,html.azlock body{overflow:hidden;height:100%;overscroll-behavior:none}
+html.azlock .wrap{padding-bottom:0}
+.azprog .lf{color:var(--danger);letter-spacing:1px}.azprog .lf s{color:var(--line);text-decoration:none}
 .azsum{display:block;margin-top:4px;font-size:13px;color:var(--muted);line-height:1.5;word-break:break-all}
 .azsum b{color:var(--ink)}
 </style>`,function(){
@@ -118,7 +121,13 @@ const AZ={
     $("#azRec").innerHTML=`<div><b>${esc(r.pass>=0?this.lvName(r.pass):t("azNone"))}</b><span>${esc(t("azRecPass"))}</span></div>`+
       `<div><b>${esc(r.judge==null?t("azNone"):r.judge>=0?this.lvName(r.judge):t("azJudgeNo",{lv:this.lvName(r.jfrom||0)}))}</b><span>${esc(t("azRecJudge"))}</span></div>`;
   },
-  view(v){ this.pane.dataset.v=v; if(mode==="anzan") this.dock(); },
+  view(v){ this.pane.dataset.v=v; this.lock(v==="play"); if(mode==="anzan") this.dock(); },
+  lock(on){ document.documentElement.classList.toggle("azlock",on); if(on){ scrollTo(0,0); if(!this._tm){ this._tm=e=>{ if(document.documentElement.classList.contains("azlock")&&!e.target.closest(".dock,.res,#resOv")) e.preventDefault(); }; document.addEventListener("touchmove",this._tm,{passive:false}); } } },
+  // 音：考えている間のチクタク、正解ピンポン、不正解ブー
+  tickOn(){ this.tickOff(); let k=0; this._tick=setInterval(()=>{ tone(k++%2?1500:1150,.03,"square",.035); },500); },
+  tickOff(){ clearInterval(this._tick); this._tick=0; },
+  pinpon(){ tone(1319,.16,"sine",.2); tone(1047,.42,"sine",.2,.17); },
+  boo(){ tone(140,.55,"sawtooth",.12); tone(147,.55,"square",.06); },
   dock(){ if(mode!=="anzan") return;
     if(this.pane.dataset.v==="setup") return setDock(`<button class="btn primary big" data-act="start"><i class="ic" data-ic="play"></i>${esc(t("start"))}</button>`);
     const st=this.st; if(!st) return setDock("");
@@ -132,7 +141,7 @@ const AZ={
   act(a){ const st=this.st;
     if(a==="start") return this.start(this.s.md, this.s.md==="test"?this.s.lv:+this.s.js);
     if(!st) return;
-    if(a==="reveal"&&st.phase==="answer"){ st.phase="self"; this.showAns(null); this.dock(); }
+    if(a==="reveal"&&st.phase==="answer"){ this.tickOff(); st.phase="self"; this.showAns(null); this.dock(); }
     else if((a==="right"||a==="wrong")&&st.phase==="self") this.judge(a==="right");
     else if(a==="next"&&st.phase==="shown") this.next();
     else if(a==="replay"&&st.phase==="shown"){ this.play(true); } },
@@ -160,14 +169,14 @@ const AZ={
   /* ---------- 進め方 ---------- */
   start(md,lv){ const an=this.s.an;
     const L=md==="free"?{id:"free",d:+this.s.fd,c:this.s.fc,s:+this.s.fs,k:"n"}:LV[lv];
-    this.st={md,an,lv,L,q:0,n:md==="test"?10:0,ok:0,cnt:0,marks:[],jc:0,jw:0,passed:-1,jfrom:lv,typed:""};
+    this.st={md,an,lv,L,q:0,n:md==="test"?10:0,ok:0,cnt:0,marks:[],life:5,passed:-1,jfrom:lv,typed:""};
     this.view("play"); this.newQ(); },
   newQ(){ const st=this.st; st.nums=this.gen(st.L); st.sum=st.nums.reduce((a,x)=>a+x,0); st.typed=""; this.play(false); },
   head(){ const st=this.st;
     $("#azHdLv").textContent=st.md==="free"?t("azFree"):this.lvName(st.lv); $("#azHdSpec").textContent=this.spec(st.L);
     const mk=a=>a.map(x=>`<i class="${x?"o":"x"}">${x?"◯":"✕"}</i>`).join("");
     $("#azProg").innerHTML=st.md==="test"?`${mk(st.marks)}<span style="margin-left:6px">${Math.min(st.q+1,st.n)}/${st.n}</span>`:
-      st.md==="judge"?mk(st.marks):(st.cnt?t("azFreeProg",{c:st.ok,n:st.cnt}):""); },
+      st.md==="judge"?`<span class="lf">${"♥".repeat(st.life)}<s>${"♥".repeat(5-st.life)}</s></span>`:(st.cnt?t("azFreeProg",{c:st.ok,n:st.cnt}):""); },
   box(cls,html,mcls){ $("#azBox").className="azbox "+(cls||""); const m=$("#azMain"); m.className="azmain "+(mcls||""); m.innerHTML=html; },
   numHTML(x,L){ if(L.k.startsWith("img")) return this.soro(x); return x<0?`<span class="neg">−</span>${-x}`:String(x); },
   soro(d){ // そろばん1けた分（上の玉＝5、下の玉＝1）
@@ -187,21 +196,22 @@ const AZ={
         if(key!==last){ last=key; if(show){ $("#azMain").innerHTML=this.numHTML(st.nums[i],L); if(I>=250) tone(1000,.035,"sine",.05); } else $("#azMain").innerHTML=""; } }
       this.raf=requestAnimationFrame(loop); };
     this.raf=requestAnimationFrame(loop); },
-  ask(){ const st=this.st; st.phase="answer"; st.typed=""; this.paintAns(); this.dock(); },
+  ask(){ const st=this.st; st.phase="answer"; this.tickOn(); st.typed=""; this.paintAns(); this.dock(); },
   paintAns(){ const st=this.st; if(st.an==="in") this.box("",`<span class="q">${esc(t("azWhat"))}</span><span class="cur">${st.typed?esc(st.typed):"?"}</span>`,"ans");
     else this.box("",`<span class="q">${esc(t("azVoiceQ"))}</span>?`,"ans"); },
   fml(){ const st=this.st; return st.nums.map((x,i)=>i?(x<0?" − ":" + ")+Math.abs(x):String(x)).join("")+" = <b>"+st.sum+"</b>"; },
   showAns(ok){ const st=this.st; this.box(ok==null?"":ok?"okf":"ngf",`<span class="q">${esc(t("azAnsIs"))}</span>${st.sum}`,"ans");
     $("#azMsg").innerHTML=(ok==null?"":ok?`<span class="okc">${esc(t("azOk"))}</span>`:`<span class="ngc">${esc(st.an==="in"?t("azNg",{a:st.typed}):t("azNgV"))}</span>`)+`<small class="azsum">${this.fml()}</small>`; },
-  judge(ok){ const st=this.st; st.phase="shown"; st.cnt++; if(ok) st.ok++; st.marks.push(ok);
-    ok?sfx.ok():sfx.ng(); this.showAns(ok);
-    if(st.md==="judge"){ if(ok) st.jc++; else st.jw++;
-      if(st.jc>=2){ st.passed=st.lv; const msg=t("azLvClear",{lv:this.lvName(st.lv)});
+  judge(ok){ const st=this.st; this.tickOff(); st.phase="shown"; st.cnt++; if(ok) st.ok++; st.marks.push(ok);
+    ok?this.pinpon():this.boo(); this.showAns(ok);
+    if(st.md==="judge"){ // 1問正解で次の級へ、まちがえるとライフが1へる（5つなくなったら終わり）
+      if(ok){ st.passed=st.lv;
         if(st.lv>=TOP){ st.over=true; $("#azMsg").insertAdjacentHTML("beforeend",`<small class="gold">${esc(t("azMax"))}</small>`); }
-        else { st.lv++; st.L=LV[st.lv]; st.jc=st.jw=0; st.marks=[]; $("#azMsg").insertAdjacentHTML("afterbegin",`<span class="gold">${esc(msg)}</span><br>`); sfx.win(); } }
-      else if(st.jw>=2) st.over=true; }
+        else { st.lv++; st.L=LV[st.lv]; } }
+      else if(--st.life<=0) st.over=true;
+      const my=st; clearTimeout(this._auto); this._auto=setTimeout(()=>{ if(this.st===my&&st.phase==="shown") this.next(); },ok?1100:1900); }
     this.head(); this.dock(); },
-  next(){ const st=this.st;
+  next(){ const st=this.st; clearTimeout(this._auto);
     if(st.md==="test"){ st.q++; if(st.q>=st.n) return this.endTest(); }
     if(st.md==="judge"&&st.over) return this.endJudge();
     this.newQ(); },
@@ -225,7 +235,7 @@ const AZ={
       stats:[[t("azAnswered"),String(cnt)],[t("correct"),String(ok)]],extra:btn,retry:()=>this.start("judge",from)});
     sfx.win();
     $("#azGoTest").onclick=()=>{ hideResult(); this.s.md="test"; this.s.lv=tl; this.save(); this.refresh(); this.start("test",this.s.lv); }; },
-  quit(){ cancelAnimationFrame(this.raf); this.st=null; this.view("setup"); this.refresh(); }
+  quit(){ cancelAnimationFrame(this.raf); this.tickOff(); clearTimeout(this._auto); this.st=null; this.view("setup"); this.refresh(); }
 };
 return AZ;
 });
